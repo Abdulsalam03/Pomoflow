@@ -1,0 +1,23 @@
+﻿{
+  "name": "PomoFlow - Focus Better",
+  "short_name": "PomoFlow",
+  "description": "Beautiful Pomodoro timer, Todo with timed tasks, Calendar with real reminders & sounds, Stats and Calculator. Focus better.",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#10b981",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "categories": ["productivity", "lifestyle"]
+}

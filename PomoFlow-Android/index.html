@@ -1,0 +1,1977 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PomoFlow - Focus Better</title>
+    <link rel="manifest" href="manifest.json">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        body { font-family: 'Inter', system-ui, sans-serif; transition: background-color 0.3s, color 0.3s; }
+
+        /* Dark (default) */
+        body { background-color: #09090b; color: #fafafa; }
+        .card { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); backdrop-filter: blur(16px); }
+        .tab-bar { background: #18181b; }
+        .input-bg { background: #18181b; border: 1px solid #27272a; color: #fafafa; }
+        .task-item { background: #18181b; }
+        .calc-btn { background: #27272a; }
+        .calc-btn:hover { background: #3f3f46; }
+        .calc-display { background: #18181b; color: #fafafa; }
+        .mode-inactive { background: transparent; color: #a1a1aa; }
+        .mode-inactive:hover { background: rgba(255,255,255,0.08); }
+        .stat-card { background: #18181b; }
+        .btn-secondary { background: #27272a; color: #fafafa; }
+        .btn-secondary:hover { background: #3f3f46; }
+        .modal-bg { background: rgba(0,0,0,0.75); }
+        .modal-card { background: #18181b; border: 1px solid #27272a; }
+
+        /* Light */
+        body.light { background-color: #f4f4f5; color: #09090b; }
+        body.light .card { background: rgba(255,255,255,0.85); border-color: rgba(0,0,0,0.08); }
+        body.light .tab-bar { background: #e4e4e7; }
+        body.light .input-bg { background: #ffffff; border-color: #d4d4d8; color: #09090b; }
+        body.light .task-item { background: #ffffff; }
+        body.light .calc-btn { background: #e4e4e7; }
+        body.light .calc-btn:hover { background: #d4d4d8; }
+        body.light .calc-display { background: #f4f4f5; color: #09090b; }
+        body.light .stat-card { background: #ffffff; }
+        body.light .btn-secondary { background: #e4e4e7; color: #09090b; }
+        body.light .btn-secondary:hover { background: #d4d4d8; }
+        body.light .modal-bg { background: rgba(0,0,0,0.55); }
+        body.light .modal-card { background: #ffffff; border-color: #d4d4d8; }
+
+        .tab-active { background: #10b981; color: #fff; }
+
+        /* Pomodoro ring â€” sits OUTSIDE the number */
+        .pomo-wrap { display: flex; flex-direction: column; align-items: center; gap: 0; }
+        .pomo-ring-area { position: relative; width: 240px; height: 240px; }
+        .pomo-ring-area svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+        #timer-ring { transform: rotate(-90deg); transform-origin: 50% 50%; }
+        #timer-ring circle { transition: stroke-dashoffset 1s linear; }
+        .timer-display {
+            position: absolute; inset: 0;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 3.5rem; font-weight: 800; letter-spacing: -3px; line-height: 1;
+        }
+
+        /* Task timer chip + controls â€” beautiful professional */
+        .task-timer-chip {
+            font-size: 0.75rem; font-weight: 700; padding: 2px 10px;
+            border-radius: 999px; font-variant-numeric: tabular-nums;
+            min-width: 58px; text-align: center; letter-spacing: -0.4px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+        .chip-idle    { background: #27272a; color: #a1a1aa; }
+        .chip-running { background: #059669; color: #fff; box-shadow: 0 0 0 1px rgba(16,185,129,0.4); }
+        .chip-overdue { background: #ef4444; color: #fff; }
+        .chip-done    { background: #3f3f46; color: #71717a; text-decoration: line-through; }
+        body.light .chip-idle { background: #e4e4e7; color: #52525b; box-shadow: none; }
+        body.light .chip-running { background: #059669; color: #fff; box-shadow: 0 0 0 1px rgba(16,185,129,0.3); }
+        body.light .chip-done { background: #e4e4e7; color: #a1a1aa; }
+
+        .timer-btn {
+            width: 28px; height: 28px; border-radius: 9999px;
+            background: #27272a; color: #a1a1aa;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 10px; line-height: 1; transition: all 0.1s cubic-bezier(0.2,0,0,1);
+            border: 1px solid rgba(255,255,255,0.08);
+            flex-shrink: 0;
+        }
+        .timer-btn:hover { background: #3f3f46; color: #fff; transform: scale(1.08); }
+        .timer-btn:active { transform: scale(0.95); }
+        .timer-btn.running {
+            background: #059669; color: #fff; border-color: #10b981;
+            box-shadow: 0 2px 8px rgba(5,150,105,0.35);
+        }
+        .timer-btn.running:hover { background: #047857; }
+        body.light .timer-btn { background: #e4e4e7; color: #52525b; border-color: rgba(0,0,0,0.1); }
+        body.light .timer-btn:hover { background: #d4d4d8; color: #111; }
+        body.light .timer-btn.running { background: #059669; color: #fff; border-color: #10b981; }
+
+        .task-item {
+            transition: box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+        }
+        .task-item.task-running {
+            box-shadow: 0 0 0 1px rgba(16,185,129,0.28);
+            background: rgba(16,185,129,0.035);
+        }
+        body.light .task-item.task-running {
+            box-shadow: 0 0 0 1px rgba(16,185,129,0.22);
+            background: rgba(16,185,129,0.05);
+        }
+
+        /* Total time bar */
+        .total-time-bar { background: #18181b; border: 1px solid #27272a; }
+        body.light .total-time-bar { background: #f4f4f5; border-color: #d4d4d8; }
+
+        @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+        .fade-in { animation: fadeIn 0.2s ease forwards; }
+        @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+        .shake { animation: shake 0.3s ease; }
+        @keyframes pop { 0%{transform:scale(0.85);opacity:0} 100%{transform:scale(1);opacity:1} }
+        .pop { animation: pop 0.2s ease forwards; }
+
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 9px; }
+        input[type=number]::-webkit-inner-spin-button { opacity: 0.4; }
+
+        /* === Enhanced professional Estimate Timer UI === */
+        .estimate-group {
+            transition: all 0.2s cubic-bezier(0.2, 0, 0, 1);
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+        .estimate-group:focus-within {
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12);
+        }
+        .est-input {
+            width: 36px;
+            background: transparent;
+            text-align: center;
+            font-weight: 700;
+            font-size: 0.875rem;
+            line-height: 1;
+            padding: 1px 2px;
+        }
+        .est-suffix {
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: #52525b;
+            margin-left: 1px;
+            margin-right: 5px;
+            opacity: 0.85;
+        }
+        body.light .est-suffix {
+            color: #3f3f46;
+        }
+
+        /* Quick preset chips for estimate timer */
+        .preset-chip {
+            font-size: 0.625rem;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: #27272a;
+            color: #a1a1aa;
+            border: 1px solid rgba(255,255,255,0.04);
+            transition: all 0.1s cubic-bezier(0.2, 0, 0, 1);
+            white-space: nowrap;
+        }
+        .preset-chip:hover {
+            background: #3f3f46;
+            color: #f1f5f9;
+            transform: translateY(-1px);
+            border-color: rgba(16,185,129,0.2);
+        }
+        .preset-chip:active {
+            transform: scale(0.92);
+        }
+        body.light .preset-chip {
+            background: #e4e4e7;
+            color: #52525b;
+            border-color: rgba(0,0,0,0.06);
+        }
+        body.light .preset-chip:hover {
+            background: #d4d4d8;
+            color: #111827;
+        }
+
+        /* ===== LUXURY CALENDAR UI ===== */
+        .calendar-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+        .calendar-title {
+            font-size: 1.35rem;
+            font-weight: 700;
+            letter-spacing: -0.4px;
+        }
+        .calendar-nav {
+            display: flex;
+            gap: 4px;
+        }
+        .cal-nav-btn {
+            width: 34px;
+            height: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 999px;
+            background: #27272a;
+            color: #a1a1aa;
+            transition: all 0.15s ease;
+            font-size: 13px;
+        }
+        .cal-nav-btn:hover {
+            background: #3f3f46;
+            color: #fff;
+        }
+        body.light .cal-nav-btn {
+            background: #e4e4e7;
+            color: #52525b;
+        }
+        body.light .cal-nav-btn:hover {
+            background: #d4d4d8;
+            color: #111;
+        }
+        .cal-weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+            margin-bottom: 6px;
+            padding: 0 4px;
+        }
+        .cal-weekday {
+            text-align: center;
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: #52525b;
+            letter-spacing: 0.5px;
+        }
+        body.light .cal-weekday {
+            color: #71717a;
+        }
+        .cal-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+        }
+        .cal-day {
+            min-height: 62px;
+            background: #18181b;
+            border-radius: 12px;
+            padding: 6px 8px;
+            font-size: 0.875rem;
+            transition: all 0.15s ease;
+            cursor: pointer;
+            border: 1px solid transparent;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+        .cal-day:hover {
+            border-color: rgba(16,185,129,0.3);
+            transform: translateY(-1px);
+        }
+        .cal-day.other-month {
+            opacity: 0.35;
+        }
+        .cal-day.today {
+            border-color: #10b981;
+            background: rgba(16,185,129,0.06);
+        }
+        .cal-day.selected {
+            border-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16,185,129,0.15);
+            background: rgba(16,185,129,0.08);
+        }
+        body.light .cal-day {
+            background: #ffffff;
+            border-color: #e4e4e7;
+        }
+        body.light .cal-day:hover {
+            border-color: #10b981;
+        }
+        body.light .cal-day.today {
+            background: rgba(16,185,129,0.08);
+        }
+        .cal-day-num {
+            font-weight: 700;
+            font-size: 0.9rem;
+            margin-bottom: 2px;
+        }
+        .cal-day-events {
+            display: flex;
+            gap: 3px;
+            margin-top: auto;
+            flex-wrap: wrap;
+        }
+        .cal-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .cal-dot.note { background: #10b981; }
+        .cal-dot.reminder { background: #f59e0b; }
+
+        .cal-detail-card {
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+        body.light .cal-detail-card {
+            border-color: #e4e4e7;
+        }
+        .cal-event {
+            background: #27272a;
+            border-radius: 10px;
+            padding: 10px 12px;
+            transition: all 0.1s ease;
+        }
+        body.light .cal-event {
+            background: #f4f4f5;
+        }
+        .cal-event.reminder {
+            border-left: 3px solid #f59e0b;
+        }
+        .cal-event.note {
+            border-left: 3px solid #10b981;
+        }
+        .cal-event.done {
+            opacity: 0.55;
+        }
+        .cal-event .event-text {
+            font-size: 0.9rem;
+            line-height: 1.35;
+        }
+        .seg-btn {
+            padding: 6px 16px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            border-radius: 999px;
+            transition: all .1s;
+        }
+        .seg-btn.active {
+            background: #10b981;
+            color: white;
+        }
+    </style>
+</head>
+<body id="body">
+<div class="max-w-2xl mx-auto p-5 pb-20">
+
+    <!-- Header -->
+    <div class="flex justify-between items-center mb-7">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-emerald-500 rounded-2xl flex items-center justify-center text-xl">ðŸ…</div>
+            <div>
+                <h1 class="text-3xl font-extrabold tracking-tight">PomoFlow</h1>
+                <p class="text-zinc-500 text-xs">Focus Â· Build Â· Grow</p>
+            </div>
+        </div>
+        <button onclick="toggleTheme()" id="theme-toggle" class="p-3 rounded-2xl btn-secondary transition-colors">
+            <i class="fas fa-moon text-lg"></i>
+        </button>
+    </div>
+
+    <!-- Tabs -->
+    <div class="flex gap-1.5 tab-bar p-1.5 rounded-2xl mb-7 w-fit min-w-max">
+        <button onclick="switchTab(0)" id="tab-0" class="tab-active px-4 py-2.5 rounded-xl font-semibold text-sm">Todo</button>
+        <button onclick="switchTab(1)" id="tab-1" class="px-4 py-2.5 rounded-xl font-semibold text-sm mode-inactive">Pomodoro</button>
+        <button onclick="switchTab(2)" id="tab-2" class="px-4 py-2.5 rounded-xl font-semibold text-sm mode-inactive">Stats</button>
+        <button onclick="switchTab(3)" id="tab-3" class="px-4 py-2.5 rounded-xl font-semibold text-sm mode-inactive">Calculator</button>
+        <button onclick="switchTab(4)" id="tab-4" class="px-4 py-2.5 rounded-xl font-semibold text-sm mode-inactive">Calendar</button>
+    </div>
+
+    <!-- ======= TODO ======= -->
+    <div id="content-0" class="fade-in">
+        <div class="card rounded-3xl p-6">
+
+            <!-- Add Task Row -->
+            <div class="flex gap-2 mb-1">
+                <input type="text" id="task-input"
+                    class="input-bg flex-1 rounded-xl px-4 py-3 text-base focus:outline-none focus:border-emerald-500 transition-colors"
+                    placeholder="What needs to be done?"
+                    onkeydown="if(event.key==='Enter')addTask()">
+                <!-- Good professional UI for estimate timer (beside the task input) -->
+                <div class="estimate-group flex items-center gap-1.5 input-bg rounded-2xl px-2.5 py-1.5 border border-transparent focus-within:border-emerald-500/60 transition-all" title="Estimated duration â€” timer will auto-start on add">
+                    <i class="fas fa-clock text-emerald-500 text-sm ml-0.5"></i>
+                    <div class="flex items-center">
+                        <input type="number" id="task-hours" min="0" max="99" placeholder="0"
+                            class="est-input w-9" style="color:inherit">
+                        <span class="est-suffix">h</span>
+                        <input type="number" id="task-mins" min="0" max="59" placeholder="0"
+                            class="est-input w-9" style="color:inherit">
+                        <span class="est-suffix">m</span>
+                    </div>
+                </div>
+                <button onclick="addTask()" class="bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white px-5 rounded-xl font-bold transition-all text-lg shadow-sm">+</button>
+            </div>
+
+            <!-- Quick presets for the estimate timer â€” polished & fast UX -->
+            <div class="flex items-center gap-1.5 mb-3 flex-wrap">
+                <span class="text-[10px] font-semibold text-zinc-500 mr-1 tracking-wide">QUICK</span>
+                <button type="button" onclick="setTaskEstimate(0,5)" class="preset-chip">5m</button>
+                <button type="button" onclick="setTaskEstimate(0,15)" class="preset-chip">15m</button>
+                <button type="button" onclick="setTaskEstimate(0,25)" class="preset-chip">25m</button>
+                <button type="button" onclick="setTaskEstimate(0,45)" class="preset-chip">45m</button>
+                <button type="button" onclick="setTaskEstimate(1,0)" class="preset-chip">1h</button>
+                <button type="button" onclick="setTaskEstimate(0,0)" class="preset-chip !bg-zinc-800/60 hover:!bg-red-500/10 !text-zinc-400 hover:!text-red-400">Clear</button>
+            </div>
+
+            <!-- Total time summary -->
+            <div id="total-bar" class="total-time-bar rounded-xl px-4 py-2.5 mb-4 flex items-center justify-between text-sm hidden">
+                <span class="text-zinc-400">Total estimated</span>
+                <span id="total-time-label" class="font-bold text-emerald-400"></span>
+            </div>
+
+            <!-- Filter -->
+            <div class="flex gap-2 mb-4">
+                <button onclick="setFilter('all')"    id="filter-all"    class="text-xs px-3 py-1.5 rounded-lg bg-emerald-500 text-white font-semibold">All</button>
+                <button onclick="setFilter('active')" id="filter-active" class="text-xs px-3 py-1.5 rounded-lg btn-secondary font-semibold">Active</button>
+                <button onclick="setFilter('done')"   id="filter-done"   class="text-xs px-3 py-1.5 rounded-lg btn-secondary font-semibold">Done</button>
+                <button onclick="clearCompleted()" class="text-xs px-3 py-1.5 rounded-lg ml-auto text-red-400 hover:text-red-500 font-semibold">Clear done</button>
+            </div>
+
+            <div id="task-list" class="space-y-2 max-h-[400px] overflow-y-auto pr-1"></div>
+            <p id="task-empty" class="text-center text-zinc-500 py-8 hidden">No tasks here yet ðŸŽ‰</p>
+        </div>
+    </div>
+
+    <!-- ======= POMODORO ======= -->
+    <div id="content-1" class="hidden fade-in">
+        <div class="card rounded-3xl p-8 text-center">
+            <!-- Mode buttons -->
+            <div class="flex justify-center gap-3 mb-8">
+                <button onclick="setMode(0)" id="mode-work"  class="px-6 py-2.5 rounded-xl font-semibold text-sm bg-emerald-500 text-white transition-all">Work</button>
+                <button onclick="setMode(1)" id="mode-break" class="px-6 py-2.5 rounded-xl font-semibold text-sm mode-inactive transition-all">Short Break</button>
+                <button onclick="setMode(2)" id="mode-long"  class="px-6 py-2.5 rounded-xl font-semibold text-sm mode-inactive transition-all">Long Break</button>
+            </div>
+
+            <!-- Ring AROUND the number, not inside -->
+            <div class="pomo-wrap mb-8">
+                <div class="pomo-ring-area">
+                    <!-- Track -->
+                    <svg viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="120" cy="120" r="108" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="10"/>
+                        <circle id="timer-ring" cx="120" cy="120" r="108" fill="none" stroke="#10b981"
+                            stroke-width="10" stroke-linecap="round"
+                            stroke-dasharray="678.6" stroke-dashoffset="0"/>
+                    </svg>
+                    <!-- Time sits absolutely centred inside the ring -->
+                    <div class="timer-display">
+                        <span id="timer">25:00</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Direct editable D:H:M:S right under the circle -->
+            <div class="mb-4">
+                <div class="text-[10px] text-zinc-500 mb-1">Directly edit time (D H M S)</div>
+                <div class="flex justify-center gap-2 text-xs">
+                    <div class="flex flex-col items-center">
+                        <span class="text-[9px] text-zinc-500">D</span>
+                        <input type="number" id="pom-d" min="0" max="99" value="0"
+                            class="input-bg w-9 text-center rounded-md py-0.5 text-sm font-bold focus:outline-none focus:border-emerald-500" onchange="applyPomManualTime()" oninput="applyPomManualTime()">
+                    </div>
+                    <div class="flex flex-col items-center">
+                        <span class="text-[9px] text-zinc-500">H</span>
+                        <input type="number" id="pom-h" min="0" max="999" value="0"
+                            class="input-bg w-9 text-center rounded-md py-0.5 text-sm font-bold focus:outline-none focus:border-emerald-500" onchange="applyPomManualTime()" oninput="applyPomManualTime()">
+                    </div>
+                    <div class="flex flex-col items-center">
+                        <span class="text-[9px] text-zinc-500">M</span>
+                        <input type="number" id="pom-m" min="0" max="999" value="25"
+                            class="input-bg w-9 text-center rounded-md py-0.5 text-sm font-bold focus:outline-none focus:border-emerald-500" onchange="applyPomManualTime()" oninput="applyPomManualTime()">
+                    </div>
+                    <div class="flex flex-col items-center">
+                        <span class="text-[9px] text-zinc-500">S</span>
+                        <input type="number" id="pom-s" min="0" max="59" value="0"
+                            class="input-bg w-9 text-center rounded-md py-0.5 text-sm font-bold focus:outline-none focus:border-emerald-500" onchange="applyPomManualTime()" oninput="applyPomManualTime()">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Custom durations -->
+            <div class="flex gap-6 justify-center mb-7 text-sm">
+                <label class="flex flex-col items-center gap-1 text-zinc-400">Work
+                    <div class="flex items-center gap-1">
+                        <input type="number" id="work-dur" value="25" min="1" max="90"
+                            class="input-bg w-16 text-center rounded-lg py-1 text-base font-bold focus:outline-none" onchange="onDurChange()">
+                        <span class="text-xs text-zinc-500">min</span>
+                    </div>
+                </label>
+                <label class="flex flex-col items-center gap-1 text-zinc-400">Short
+                    <div class="flex items-center gap-1">
+                        <input type="number" id="break-dur" value="5" min="1" max="30"
+                            class="input-bg w-16 text-center rounded-lg py-1 text-base font-bold focus:outline-none" onchange="onDurChange()">
+                        <span class="text-xs text-zinc-500">min</span>
+                    </div>
+                </label>
+                <label class="flex flex-col items-center gap-1 text-zinc-400">Long
+                    <div class="flex items-center gap-1">
+                        <input type="number" id="long-dur" value="15" min="1" max="60"
+                            class="input-bg w-16 text-center rounded-lg py-1 text-base font-bold focus:outline-none" onchange="onDurChange()">
+                        <span class="text-xs text-zinc-500">min</span>
+                    </div>
+                </label>
+            </div>
+
+            <div class="flex gap-3 justify-center">
+                <button onclick="toggleTimer()" id="start-btn" class="flex-1 max-w-[200px] bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-lg py-5 rounded-2xl transition-colors">START</button>
+                <button onclick="resetTimer()"  class="flex-1 max-w-[200px] btn-secondary font-bold text-lg py-5 rounded-2xl transition-colors">RESET</button>
+            </div>
+
+            <p class="mt-5 text-zinc-500 text-sm">Session #<span id="session-count">1</span></p>
+        </div>
+    </div>
+
+    <!-- ======= STATS ======= -->
+    <div id="content-2" class="hidden fade-in">
+        <div class="card rounded-3xl p-6 space-y-4">
+            <h2 class="text-xl font-bold">Your Progress</h2>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="stat-card rounded-2xl p-5 text-center">
+                    <div class="text-4xl font-extrabold text-emerald-400" id="stat-sessions">0</div>
+                    <div class="text-zinc-400 text-sm mt-1">Total Pomodoros ðŸ…</div>
+                </div>
+                <div class="stat-card rounded-2xl p-5 text-center">
+                    <div class="text-4xl font-extrabold text-amber-400" id="stat-focus">0</div>
+                    <div class="text-zinc-400 text-sm mt-1">Focus Minutes â±</div>
+                </div>
+                <div class="stat-card rounded-2xl p-5 text-center">
+                    <div class="text-4xl font-extrabold text-sky-400" id="stat-tasks">0</div>
+                    <div class="text-zinc-400 text-sm mt-1">Tasks Done âœ…</div>
+                </div>
+                <div class="stat-card rounded-2xl p-5 text-center">
+                    <div class="text-4xl font-extrabold text-violet-400" id="stat-tasktime">0</div>
+                    <div class="text-zinc-400 text-sm mt-1">Task Mins Tracked â³</div>
+                </div>
+                <div class="stat-card rounded-2xl p-5 text-center col-span-2">
+                    <div class="text-4xl font-extrabold text-rose-400" id="stat-streak">0</div>
+                    <div class="text-zinc-400 text-sm mt-1">Day Streak ðŸ”¥</div>
+                </div>
+            </div>
+
+            <!-- Weekly bar chart -->
+            <div class="stat-card rounded-2xl p-5">
+                <p class="text-sm text-zinc-400 mb-3 font-semibold">This Week</p>
+                <div id="week-chart" class="flex items-end gap-2 h-20"></div>
+            </div>
+
+            <button onclick="confirmReset()" class="w-full py-3 rounded-xl text-red-400 border border-red-500/30 hover:bg-red-500/10 text-sm font-semibold transition-colors">Reset All Stats</button>
+        </div>
+    </div>
+
+    <!-- ======= CALCULATOR ======= -->
+    <div id="content-3" class="hidden fade-in">
+        <div class="card rounded-3xl p-5">
+            <div class="calc-display rounded-2xl p-4 mb-4 text-right min-h-[90px] flex flex-col justify-end">
+                <div id="calc-history" class="text-zinc-500 text-sm mb-1 truncate">&nbsp;</div>
+                <div id="calc-input" class="text-4xl font-bold tracking-tight">0</div>
+            </div>
+            <div class="grid grid-cols-4 gap-2 text-lg font-semibold">
+                <button onclick="calcClear()"       class="calc-btn py-5 rounded-xl text-red-400">AC</button>
+                <button onclick="calcToggleSign()"  class="calc-btn py-5 rounded-xl text-zinc-300">+/âˆ’</button>
+                <button onclick="calcPercent()"     class="calc-btn py-5 rounded-xl text-zinc-300">%</button>
+                <button onclick="calcOp('/')"       class="py-5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white">Ã·</button>
+                <button onclick="calcInput('7')"    class="calc-btn py-5 rounded-xl">7</button>
+                <button onclick="calcInput('8')"    class="calc-btn py-5 rounded-xl">8</button>
+                <button onclick="calcInput('9')"    class="calc-btn py-5 rounded-xl">9</button>
+                <button onclick="calcOp('*')"       class="py-5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white">Ã—</button>
+                <button onclick="calcInput('4')"    class="calc-btn py-5 rounded-xl">4</button>
+                <button onclick="calcInput('5')"    class="calc-btn py-5 rounded-xl">5</button>
+                <button onclick="calcInput('6')"    class="calc-btn py-5 rounded-xl">6</button>
+                <button onclick="calcOp('-')"       class="py-5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white">âˆ’</button>
+                <button onclick="calcInput('1')"    class="calc-btn py-5 rounded-xl">1</button>
+                <button onclick="calcInput('2')"    class="calc-btn py-5 rounded-xl">2</button>
+                <button onclick="calcInput('3')"    class="calc-btn py-5 rounded-xl">3</button>
+                <button onclick="calcOp('+')"       class="py-5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white">+</button>
+                <button onclick="calcInput('0')"    class="col-span-2 py-5 rounded-xl calc-btn text-left pl-7">0</button>
+                <button onclick="calcInput('.')"    class="calc-btn py-5 rounded-xl">.</button>
+                <button onclick="calcEquals()"      class="py-5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white">=</button>
+            </div>
+            <p class="text-center text-zinc-600 text-xs mt-3">âŒ¨ Keyboard supported</p>
+        </div>
+    </div>
+
+    <!-- ======= CALENDAR (LUXURY) ======= -->
+    <div id="content-4" class="hidden fade-in">
+        <div class="card rounded-3xl p-6">
+            <!-- Calendar Header -->
+            <div class="calendar-header">
+                <div>
+                    <div class="calendar-title" id="cal-month-title">June 2026</div>
+                    <div class="text-xs text-zinc-500" id="cal-today-info"></div>
+                </div>
+                <div class="calendar-nav">
+                    <button onclick="prevMonth()" class="cal-nav-btn"><i class="fas fa-chevron-left"></i></button>
+                    <button onclick="goToToday()" class="cal-nav-btn px-3 text-xs font-bold" style="width:auto; padding:0 10px;">Today</button>
+                    <button onclick="nextMonth()" class="cal-nav-btn"><i class="fas fa-chevron-right"></i></button>
+                </div>
+            </div>
+
+            <!-- Weekday headers -->
+            <div class="cal-weekdays">
+                <div class="cal-weekday">Sun</div>
+                <div class="cal-weekday">Mon</div>
+                <div class="cal-weekday">Tue</div>
+                <div class="cal-weekday">Wed</div>
+                <div class="cal-weekday">Thu</div>
+                <div class="cal-weekday">Fri</div>
+                <div class="cal-weekday">Sat</div>
+            </div>
+
+            <!-- Calendar Grid -->
+            <div id="cal-grid" class="cal-grid mb-5"></div>
+
+            <!-- Selected Day Details + Add (Luxury panel) -->
+            <div class="cal-detail-card bg-[#18181b] rounded-2xl p-5 mt-2" id="cal-detail-panel">
+                <div id="cal-selected-date" class="font-semibold text-lg tracking-tight mb-3 text-emerald-400"></div>
+
+                <!-- Add new note/reminder -->
+                <div class="mb-4">
+                    <div class="flex gap-2 mb-2" id="cal-type-seg">
+                        <button onclick="setCalAddType('note')" id="cal-type-note"
+                            class="seg-btn flex-1 bg-emerald-500 text-white">Note</button>
+                        <button onclick="setCalAddType('reminder')" id="cal-type-reminder"
+                            class="seg-btn flex-1 bg-[#27272a] text-zinc-400">Reminder</button>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <input id="cal-event-text" type="text" placeholder="What to remember..."
+                            class="input-bg flex-1 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500"
+                            onkeydown="if(event.key==='Enter') addCalendarEvent()">
+                        <input id="cal-event-time" type="time" class="input-bg rounded-xl px-2 py-2 text-sm w-[92px] hidden" />
+                        <button onclick="addCalendarEvent()" 
+                            class="bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white px-5 rounded-xl font-bold text-sm transition-colors">Add</button>
+                    </div>
+                    <div class="text-[10px] text-zinc-500 mt-1 pl-1">Notes are timeless â€¢ Reminders can have a time</div>
+                </div>
+
+                <!-- Events list for selected day -->
+                <div id="cal-events-list" class="space-y-2 max-h-[260px] overflow-y-auto pr-1 text-sm"></div>
+                <div id="cal-events-empty" class="text-center text-zinc-500 py-6 text-xs hidden">No notes or reminders for this day yet.<br>Add one above to get started.</div>
+            </div>
+        </div>
+    </div>
+
+</div><!-- /max-w -->
+
+<!-- ======= TASK DONE MODAL ======= -->
+<div id="task-modal" class="modal-bg fixed inset-0 z-50 flex items-center justify-center hidden">
+    <div class="modal-card pop rounded-3xl p-8 w-full max-w-sm mx-4 text-center shadow-2xl">
+        <div class="text-4xl mb-3">â°</div>
+        <h2 class="text-xl font-bold mb-1">Time's up!</h2>
+        <p id="modal-task-name" class="text-zinc-400 text-sm mb-6"></p>
+        <p class="font-semibold mb-5">Did you finish this task?</p>
+        <div class="flex gap-3 justify-center mb-4">
+            <button onclick="modalDone()" class="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3.5 rounded-2xl transition-colors">âœ… Done!</button>
+            <button onclick="showExtend()" class="flex-1 btn-secondary font-bold py-3.5 rounded-2xl transition-colors">â± Extend</button>
+        </div>
+        <div id="extend-row" class="hidden flex-col gap-3">
+            <div class="flex items-center gap-2 justify-center">
+                <span class="text-zinc-400 text-sm">Add</span>
+                <input type="number" id="extend-mins" value="15" min="1" max="120"
+                    class="input-bg w-16 text-center rounded-xl py-2 font-bold focus:outline-none">
+                <span class="text-zinc-400 text-sm">minutes</span>
+            </div>
+            <button onclick="modalExtend()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold py-3 rounded-2xl transition-colors">Add time & continue</button>
+        </div>
+        <button onclick="modalDismiss()" class="mt-3 text-zinc-500 hover:text-zinc-300 text-sm transition-colors">Dismiss</button>
+    </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-emerald-500 text-white px-6 py-3 rounded-2xl font-semibold shadow-xl opacity-0 transition-opacity duration-300 pointer-events-none z-40 text-sm whitespace-nowrap"></div>
+
+<!-- LUXURY REMINDER POPUP MODAL -->
+<div id="reminder-modal" class="modal-bg fixed inset-0 z-50 flex items-center justify-center hidden">
+    <div class="modal-card pop rounded-3xl p-8 w-full max-w-md mx-4 shadow-2xl border border-amber-500/20">
+        <div class="flex items-center gap-3 mb-4">
+            <div class="w-12 h-12 bg-amber-500/20 rounded-2xl flex items-center justify-center">
+                <i class="fas fa-bell text-amber-400 text-3xl"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold">Reminder</h2>
+                <p id="reminder-time" class="text-amber-400 text-sm font-mono"></p>
+            </div>
+        </div>
+
+        <div id="reminder-text" class="text-lg leading-relaxed mb-6 text-white/90"></div>
+
+        <div class="flex gap-3">
+            <button onclick="markReminderDoneFromModal()" 
+                class="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3.5 rounded-2xl transition-colors">
+                âœ… Mark Done
+            </button>
+            <button onclick="snoozeReminder()" 
+                class="flex-1 btn-secondary font-bold py-3.5 rounded-2xl transition-colors">
+                â° Snooze 10m
+            </button>
+        </div>
+        <button onclick="dismissReminderModal()" class="mt-4 w-full text-zinc-400 hover:text-zinc-300 text-sm transition-colors">Dismiss for now</button>
+    </div>
+</div>
+
+<script>
+// â”€â”€ Global state â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+let currentTab = 0;
+
+// Tasks
+let tasks      = JSON.parse(localStorage.getItem('pf_tasks'))  || [];
+// Ensure stable IDs + secsLeft for robustness (supports multiple concurrent timers)
+tasks = tasks.map((t, i) => {
+  if (!t.id) t.id = 't_legacy_' + Date.now() + '_' + i;
+  if (typeof t.secsLeft !== 'number' || t.secsLeft == null) {
+    t.secsLeft = (t.allocMins || 0) * 60;
+  }
+  return t;
+});
+
+// FULL FRESH RESET (user request: "i need it fresh, there is data added in stats")
+// This clears tasks + ALL stats (pomodoros, focus mins, tasks done, streak, week chart, etc.)
+// Only runs once. After this, new activity will be saved normally.
+if (!localStorage.getItem('pf_fresh_full_v1')) {
+  localStorage.removeItem('pf_tasks');
+  localStorage.removeItem('pf_sessions');
+  localStorage.removeItem('pf_focusMins');
+  localStorage.removeItem('pf_tasksDone');
+  localStorage.removeItem('pf_taskMins');
+  localStorage.removeItem('pf_streak');
+  localStorage.removeItem('pf_lastDate');
+  localStorage.removeItem('pf_week');
+  localStorage.removeItem('pf_calendar');
+  // clean old partial flags too
+  localStorage.removeItem('pf_fresh_v2');
+
+  tasks = [];
+  localStorage.setItem('pf_fresh_full_v1', '1');
+}
+let taskFilter = 'all';
+let runningTaskIds = new Set();   // supports MANY tasks running simultaneously
+let masterTaskInterval = null;
+
+// Pomodoro
+let pomSessions = parseInt(localStorage.getItem('pf_sessions'))   || 0;
+let focusMins   = parseInt(localStorage.getItem('pf_focusMins'))  || 0;
+let tasksDone   = parseInt(localStorage.getItem('pf_tasksDone'))  || 0;
+let taskMinutes = parseInt(localStorage.getItem('pf_taskMins'))   || 0; // new stat
+let streak      = parseInt(localStorage.getItem('pf_streak'))     || 0;
+let lastDate    = localStorage.getItem('pf_lastDate')             || '';
+let weekData    = JSON.parse(localStorage.getItem('pf_week'))     || [0,0,0,0,0,0,0];
+
+let pomRunning    = false;
+let currentMode   = 0;
+const RING_CIRCUM = 678.6;
+let pomTimeLeft   = 25 * 60;
+let pomSessionTotal = 25 * 60;
+let pomInterval;
+
+// Calculator
+let calcCurrent    = '0';
+let calcPrev       = '';
+let calcOperator   = '';
+let calcJustEvaled = false;
+let calcHistoryStr = '';
+
+// Theme
+let isDark = localStorage.getItem('pf_dark') !== 'false';
+
+// â”€â”€ Calendar (luxury notes + reminders) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+let calendarData = JSON.parse(localStorage.getItem('pf_calendar')) || {};
+let calYear = new Date().getFullYear();
+let calMonth = new Date().getMonth(); // 0-11
+let selectedCalDate = null; // YYYY-MM-DD string
+let calAddType = 'note'; // 'note' or 'reminder'
+
+function saveCalendar() {
+    localStorage.setItem('pf_calendar', JSON.stringify(calendarData));
+}
+
+function getDateKey(date) {
+    const d = new Date(date);
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+// â”€â”€ Tabs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+function switchTab(n) {
+    currentTab = n;
+    for (let i = 0; i < 5; i++) {
+        const content = document.getElementById(`content-${i}`);
+        const tab = document.getElementById(`tab-${i}`);
+        if (content) content.classList.toggle('hidden', i !== n);
+        if (tab) tab.className =
+            (i === n ? 'tab-active' : 'mode-inactive') +
+            ' px-4 py-2.5 rounded-xl font-semibold text-sm transition-colors';
+    }
+    if (n === 2) renderStats();
+    if (n === 4) renderCalendar();
+}
+
+// â”€â”€ Todo â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+function fmtSecs(s) {
+    const m = Math.floor(Math.abs(s) / 60), sec = Math.abs(s) % 60;
+    const sign = s < 0 ? '-' : '';
+    return `${sign}${m}:${sec < 10 ? '0' : ''}${sec}`;
+}
+function fmtMins(totalMins) {
+    if (!totalMins) return '';
+    const h = Math.floor(totalMins / 60), m = totalMins % 60;
+    return h > 0 ? `${h}h ${m}m` : `${m}m`;
+}
+function fmtTimeLeft(totalSecs) {
+    // Professional H:MM:SS or MM:SS display for task timers
+    const sign = totalSecs < 0 ? '-' : '';
+    const abs = Math.abs(totalSecs);
+    const h = Math.floor(abs / 3600);
+    const m = Math.floor((abs % 3600) / 60);
+    const s = abs % 60;
+    if (h > 0) {
+        return `${sign}${h}:${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+    return `${sign}${m}:${s < 10 ? '0' : ''}${s}`;
+}
+
+function renderTasks() {
+    const list  = document.getElementById('task-list');
+    const empty = document.getElementById('task-empty');
+
+    let visible = tasks.filter(t =>
+        taskFilter === 'all'    ? true :
+        taskFilter === 'active' ? !t.completed :
+                                   t.completed);
+
+    // Total time
+    const totalMinsAll = tasks.reduce((a, t) => a + (t.allocMins || 0), 0);
+    const bar = document.getElementById('total-bar');
+    if (totalMinsAll > 0) {
+        bar.classList.remove('hidden');
+        document.getElementById('total-time-label').textContent = fmtMins(totalMinsAll);
+    } else {
+        bar.classList.add('hidden');
+    }
+
+    list.innerHTML = '';
+    if (!visible.length) { empty.classList.remove('hidden'); return; }
+    empty.classList.add('hidden');
+
+    visible.forEach(task => {
+        const realIdx = tasks.indexOf(task);
+        const isRunning = !!(task.id && runningTaskIds.has(task.id));
+        const hasClock = task.allocMins > 0;
+        const secsLeft = (typeof task.secsLeft === 'number') ? task.secsLeft : (task.allocMins || 0) * 60;
+
+        // chip label & class â€” always show current remaining for a real timer feel
+        let chipLabel = '', chipCls = 'chip-idle';
+        if (task.completed) {
+            chipLabel = hasClock ? fmtMins(task.allocMins) : 'â€”';
+            chipCls   = 'chip-done';
+        } else if (hasClock) {
+            chipLabel = fmtTimeLeft(secsLeft);
+            if (isRunning) {
+                chipCls = secsLeft < 0 ? 'chip-overdue' : 'chip-running';
+            } else {
+                chipCls = 'chip-idle';
+            }
+        }
+
+        // Beautiful mini progress bar for timed tasks (remaining % of allocation)
+        let progressHTML = '';
+        if (hasClock && !task.completed) {
+            const total = Math.max(1, (task.allocMins || 0) * 60);
+            const pct = Math.max(0, Math.min(100, Math.round((Math.max(0, secsLeft) / total) * 100)));
+            const barColor = (secsLeft < 0) ? '#ef4444' : (isRunning ? '#34d399' : (secsLeft < total ? '#a3a3a3' : '#64748b'));
+            progressHTML = `
+                <div class="w-[58px] h-[2px] rounded-full overflow-hidden mt-0.5" style="background: rgba(255,255,255,0.07);">
+                    <div style="width:${pct}%; height:100%; background:${barColor}; transition:width 280ms ease;"></div>
+                </div>
+            `;
+        }
+
+        const div = document.createElement('div');
+        div.className = `task-item flex items-center gap-3 rounded-xl px-4 py-3.5 ${task.completed ? 'opacity-50' : ''} ${isRunning ? 'task-running' : ''}`;
+        div.innerHTML = `
+            <input type="checkbox" ${task.completed ? 'checked' : ''} onchange="toggleComplete(${realIdx})"
+                class="w-5 h-5 accent-emerald-500 cursor-pointer flex-shrink-0">
+            <span class="flex-1 text-base ${task.completed ? 'line-through text-zinc-500' : ''}">${escHtml(task.text)}</span>
+            ${hasClock && !task.completed ? `
+                <div class="flex items-center gap-2">
+                    <button onclick="toggleTaskTimer(${realIdx})" class="timer-btn ${isRunning ? 'running' : ''}" title="${isRunning ? 'Pause this task timer' : 'Start timer for this task'}">
+                        <i class="fas ${isRunning ? 'fa-pause' : 'fa-play'}"></i>
+                    </button>
+                    <div class="flex flex-col items-end">
+                        <span id="chip-${task.id}" class="task-timer-chip ${chipCls}">${chipLabel}</span>
+                        ${progressHTML}
+                    </div>
+                </div>
+            ` : hasClock ? `<span class="task-timer-chip chip-done">${chipLabel}</span>` : ''}
+            <button onclick="deleteTask(${realIdx})" class="text-zinc-500 hover:text-red-400 transition-colors ml-1 flex-shrink-0">
+                <i class="fas fa-trash-alt text-xs"></i>
+            </button>
+        `;
+        list.appendChild(div);
+    });
+}
+
+function escHtml(s) {
+    return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function addTask() {
+    const input = document.getElementById('task-input');
+    const text  = input.value.trim();
+    if (!text) { input.classList.add('shake'); setTimeout(() => input.classList.remove('shake'), 400); return; }
+
+    const h = parseInt(document.getElementById('task-hours').value) || 0;
+    const m = parseInt(document.getElementById('task-mins').value)  || 0;
+    const allocMins = h * 60 + m;
+
+    const newTask = {
+        id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2),
+        text, completed: false, allocMins, secsLeft: allocMins * 60, created: Date.now()
+    };
+    tasks.unshift(newTask);
+    saveTasks();
+    renderTasks();
+
+    // Auto-start timer immediately when a todo is added with time allocated
+    if (allocMins > 0) {
+        startTaskTimerForId(newTask.id);
+    }
+
+    input.value = '';
+    document.getElementById('task-hours').value = '';
+    document.getElementById('task-mins').value  = '';
+    input.focus();
+}
+
+/* Professional helper: sets the estimate timer fields quickly from presets */
+function setTaskEstimate(hours, mins) {
+    const hEl = document.getElementById('task-hours');
+    const mEl = document.getElementById('task-mins');
+
+    // Show value only when > 0; leave blank for 0 (common for "25m" tasks)
+    hEl.value = hours > 0 ? hours : '';
+    mEl.value = mins > 0 ? mins : '';
+
+    // Small polish: briefly highlight the estimate group
+    const group = hEl.closest('.estimate-group');
+    if (group) {
+        group.style.transition = 'none';
+        group.style.boxShadow = '0 0 0 4px rgba(16,185,129,0.25)';
+        setTimeout(() => {
+            group.style.transition = 'all 0.2s cubic-bezier(0.2, 0, 0, 1)';
+            group.style.boxShadow = '0 1px 2px rgba(0,0,0,0.1)';
+        }, 180);
+    }
+
+    // Focus the main task name input for fast workflow (type name â†’ pick preset â†’ Enter or +)
+    document.getElementById('task-input').focus();
+}
+
+function toggleComplete(i) {
+    const t = tasks[i];
+    if (t && t.id && runningTaskIds.has(t.id)) stopTaskTimerForId(t.id, false);
+    tasks[i].completed = !tasks[i].completed;
+    if (tasks[i].completed) {
+        tasksDone++;
+        // track minutes spent on task
+        const spent = tasks[i].allocMins - Math.ceil(((tasks[i].secsLeft || 0) > 0 ? tasks[i].secsLeft : 0) / 60);
+        taskMinutes += Math.max(0, spent);
+        saveStats();
+    }
+    saveTasks();
+    renderTasks();
+}
+
+function deleteTask(i) {
+    const t = tasks[i];
+    if (t && t.id) runningTaskIds.delete(t.id);
+    tasks.splice(i, 1);
+    if (runningTaskIds.size === 0) clearMasterInterval();
+    saveTasks();
+    renderTasks();
+}
+
+function setFilter(f) {
+    taskFilter = f;
+    ['all','active','done'].forEach(k => {
+        const btn = document.getElementById(`filter-${k}`);
+        btn.className = k === f
+            ? 'text-xs px-3 py-1.5 rounded-lg bg-emerald-500 text-white font-semibold'
+            : 'text-xs px-3 py-1.5 rounded-lg btn-secondary font-semibold';
+    });
+    renderTasks();
+}
+
+function clearCompleted() {
+    const completedCount = tasks.filter(t => t.completed).length;
+    if (completedCount === 0) {
+        showToast('No completed tasks to clear');
+        return;
+    }
+
+    // Stop any running timers on completed tasks and remove them
+    tasks = tasks.filter(t => {
+        if (t.completed && t.id && runningTaskIds.has(t.id)) {
+            runningTaskIds.delete(t.id);
+        }
+        return !t.completed;
+    });
+
+    if (runningTaskIds.size === 0) clearMasterInterval();
+
+    saveTasks();
+
+    // Switch away from "Done" filter so you can see the remaining active tasks
+    if (taskFilter === 'done') {
+        setFilter('active');
+    } else {
+        renderTasks();
+    }
+
+    showToast(`Cleared ${completedCount} completed task${completedCount > 1 ? 's' : ''}`);
+}
+
+function saveTasks() { localStorage.setItem('pf_tasks', JSON.stringify(tasks)); }
+
+// â”€â”€ Task timers (NOW SUPPORTS MULTIPLE CONCURRENT RUNNING TIMERS) â”€â”€
+function ensureMasterInterval() {
+    if (masterTaskInterval) return;
+    masterTaskInterval = setInterval(() => {
+        const toStop = [];
+        runningTaskIds.forEach(taskId => {
+            const idx = tasks.findIndex(t => t.id === taskId);
+            if (idx === -1) {
+                toStop.push(taskId);
+                return;
+            }
+            const task = tasks[idx];
+            if (task.completed || !task.allocMins) {
+                toStop.push(taskId);
+                return;
+            }
+            task.secsLeft = (typeof task.secsLeft === 'number' ? task.secsLeft : (task.allocMins * 60)) - 1;
+
+            // live update only this task's chip + progress (no full re-render)
+            const chip = document.getElementById(`chip-${taskId}`);
+            if (chip) {
+                chip.textContent = fmtTimeLeft(task.secsLeft);
+                chip.className = 'task-timer-chip ' + (task.secsLeft < 0 ? 'chip-overdue' : 'chip-running');
+            }
+
+            // update the sibling progress bar if present (inside the task row)
+            // we re-compute pct here for the live bar
+            const total = Math.max(1, task.allocMins * 60);
+            const livePct = Math.max(0, Math.min(100, Math.round((Math.max(0, task.secsLeft) / total) * 100)));
+            const row = chip ? chip.closest('.task-item') : null;
+            if (row) {
+                const bar = row.querySelector('.flex-col.items-end > div');
+                if (bar && bar.firstElementChild) {
+                    bar.firstElementChild.style.width = livePct + '%';
+                    bar.firstElementChild.style.background = (task.secsLeft < 0 ? '#ef4444' : '#34d399');
+                }
+            }
+
+            if (task.secsLeft === 0) {
+                toStop.push(taskId);
+                playSound('task');
+                showTaskModal(idx);
+            }
+        });
+
+        toStop.forEach(id => runningTaskIds.delete(id));
+
+        if (runningTaskIds.size === 0) {
+            clearMasterInterval();
+            renderTasks(); // final clean sync of buttons etc
+        }
+    }, 1000);
+}
+
+function clearMasterInterval() {
+    if (masterTaskInterval) {
+        clearInterval(masterTaskInterval);
+        masterTaskInterval = null;
+    }
+}
+
+function toggleTaskTimer(i) {
+    const task = tasks[i];
+    if (!task || !task.id) return;
+    if (runningTaskIds.has(task.id)) {
+        stopTaskTimerForId(task.id, false);
+    } else {
+        startTaskTimerForId(task.id);
+    }
+}
+
+function startTaskTimerForId(taskId) {
+    const idx = tasks.findIndex(t => t.id === taskId);
+    if (idx < 0) return;
+    const task = tasks[idx];
+    if (task.completed || !task.allocMins) return;
+
+    // if already finished or overdue, auto-reset to full allocation on (re)start
+    if (typeof task.secsLeft !== 'number' || task.secsLeft <= 0) {
+        task.secsLeft = task.allocMins * 60;
+    }
+
+    runningTaskIds.add(taskId);
+    renderTasks();
+    ensureMasterInterval();
+}
+
+function stopTaskTimerForId(taskId, save = true) {
+    runningTaskIds.delete(taskId);
+    if (save) saveTasks();
+    if (runningTaskIds.size === 0) {
+        clearMasterInterval();
+    }
+    renderTasks();
+}
+
+// legacy wrappers (used by a couple of old call sites)
+function stopTaskTimer(save = true) {
+    // stop ALL (used on rare full clears)
+    runningTaskIds.clear();
+    clearMasterInterval();
+    if (save) saveTasks();
+    renderTasks();
+}
+
+// â”€â”€ Task done modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+let modalTaskIdx = null;
+
+function showTaskModal(i) {
+    modalTaskIdx = i;
+    document.getElementById('modal-task-name').textContent = `"${tasks[i].text}"`;
+    document.getElementById('extend-row').classList.add('hidden');
+    document.getElementById('extend-row').classList.remove('flex');
+    document.getElementById('task-modal').classList.remove('hidden');
+}
+
+function modalDone() {
+    if (modalTaskIdx === null) return;
+    const t = tasks[modalTaskIdx];
+    if (t && t.id && runningTaskIds.has(t.id)) runningTaskIds.delete(t.id);
+    if (t) t.completed = true;
+    tasksDone++;
+    // time spent = full allocation (timer hit 0)
+    taskMinutes += (t ? t.allocMins : 0) || 0;
+    saveTasks(); saveStats();
+    document.getElementById('task-modal').classList.add('hidden');
+    if (runningTaskIds.size === 0) clearMasterInterval();
+    renderTasks();
+    showToast('âœ… Task marked done!');
+    modalTaskIdx = null;
+}
+
+function showExtend() {
+    const row = document.getElementById('extend-row');
+    row.classList.remove('hidden');
+    row.classList.add('flex');
+}
+
+function modalExtend() {
+    const extra = parseInt(document.getElementById('extend-mins').value) || 15;
+    if (modalTaskIdx === null) return;
+    const t = tasks[modalTaskIdx];
+    if (!t) return;
+    t.allocMins  += extra;
+    t.secsLeft    = extra * 60; // reset to extended time
+    saveTasks();
+    document.getElementById('task-modal').classList.add('hidden');
+    if (t.id) startTaskTimerForId(t.id);
+    showToast(`â± Added ${extra} min â€” keep going!`);
+    modalTaskIdx = null;
+}
+
+function modalDismiss() {
+    document.getElementById('task-modal').classList.add('hidden');
+    modalTaskIdx = null;
+}
+
+// â”€â”€ Pomodoro â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+function pomModeMinutes() {
+    return [
+        parseInt(document.getElementById('work-dur').value)  || 25,
+        parseInt(document.getElementById('break-dur').value) || 5,
+        parseInt(document.getElementById('long-dur').value)  || 15,
+    ];
+}
+
+function setMode(m) {
+    currentMode = m;
+    ['mode-work','mode-break','mode-long'].forEach((id, i) => {
+        document.getElementById(id).className = i === m
+            ? 'px-6 py-2.5 rounded-xl font-semibold text-sm bg-emerald-500 text-white transition-all'
+            : 'px-6 py-2.5 rounded-xl font-semibold text-sm mode-inactive transition-all';
+    });
+    clearInterval(pomInterval); pomRunning = false;
+    document.getElementById('start-btn').textContent = 'START';
+    pomTimeLeft = pomModeMinutes()[m] * 60;
+    pomSessionTotal = pomTimeLeft;
+    setPomTimeFields(pomTimeLeft);
+    updatePomDisplay(); updateRing(1);
+}
+
+function onDurChange() {
+    clearInterval(pomInterval); pomRunning = false;
+    document.getElementById('start-btn').textContent = 'START';
+    pomTimeLeft = pomModeMinutes()[currentMode] * 60;
+    pomSessionTotal = pomTimeLeft;
+    setPomTimeFields(pomTimeLeft);
+    updatePomDisplay(); updateRing(1);
+}
+
+function updatePomDisplay() {
+    // Full D:H:M:S support + dynamic font size to prevent circle overflow on very long times
+    const d = Math.floor(pomTimeLeft / 86400);
+    const h = Math.floor((pomTimeLeft % 86400) / 3600);
+    const m = Math.floor((pomTimeLeft % 3600) / 60);
+    const s = pomTimeLeft % 60;
+
+    const str = `${d}:${h < 10 ? '0' : ''}${h}:${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
+
+    const timerEl = document.getElementById('timer');
+    timerEl.textContent = str;
+
+    // Auto scale font so 1000 hours etc doesn't overflow the ring
+    let fs = '3.5rem';
+    if (str.length > 7) fs = '2.6rem';
+    if (str.length > 9) fs = '2.1rem';
+    if (str.length > 11) fs = '1.7rem';
+    timerEl.style.fontSize = fs;
+
+    document.title = pomRunning ? `${str} â€” PomoFlow` : 'PomoFlow';
+}
+
+function setPomTimeFields(secs) {
+    const d = Math.floor(secs / 86400);
+    const h = Math.floor((secs % 86400) / 3600);
+    const m = Math.floor((secs % 3600) / 60);
+    const s = secs % 60;
+
+    const dEl = document.getElementById('pom-d');
+    const hEl = document.getElementById('pom-h');
+    const mEl = document.getElementById('pom-m');
+    const sEl = document.getElementById('pom-s');
+    if (dEl) dEl.value = d;
+    if (hEl) hEl.value = h;
+    if (mEl) mEl.value = m;
+    if (sEl) sEl.value = s;
+}
+
+function applyPomManualTime() {
+    const dEl = document.getElementById('pom-d');
+    const hEl = document.getElementById('pom-h');
+    const mEl = document.getElementById('pom-m');
+    const sEl = document.getElementById('pom-s');
+    if (!dEl || !hEl || !mEl || !sEl) return;
+
+    const d = parseInt(dEl.value) || 0;
+    const h = parseInt(hEl.value) || 0;
+    const m = parseInt(mEl.value) || 0;
+    const s = parseInt(sEl.value) || 0;
+
+    let total = d * 86400 + h * 3600 + m * 60 + s;
+    if (total < 1) total = 1;
+
+    pomTimeLeft = total;
+    pomSessionTotal = total;
+
+    updatePomDisplay();
+    updateRing(1);
+
+    if (pomRunning) {
+        clearInterval(pomInterval);
+        pomRunning = false;
+        document.getElementById('start-btn').textContent = 'START';
+    }
+}
+
+function updateRing(fraction) {
+    document.getElementById('timer-ring').style.strokeDashoffset = RING_CIRCUM * (1 - fraction);
+}
+
+function toggleTimer() {
+    if (pomRunning) {
+        clearInterval(pomInterval);
+        document.getElementById('start-btn').textContent = 'START';
+    } else {
+        const total = pomSessionTotal || (pomModeMinutes()[currentMode] * 60);
+        pomInterval = setInterval(() => {
+            pomTimeLeft--;
+            updatePomDisplay();
+            updateRing(pomTimeLeft / total);
+            if (pomTimeLeft <= 0) {
+                clearInterval(pomInterval); pomRunning = false;
+                document.getElementById('start-btn').textContent = 'START';
+                if (currentMode === 0) {
+                    pomSessions++;
+                    focusMins += pomModeMinutes()[0];
+                    weekData[new Date().getDay()]++;
+                    updateStreak(); saveStats();
+                    playSound('pomo');
+                    showToast('ðŸ… Pomodoro done! Take a break.');
+                    document.getElementById('session-count').textContent = pomSessions + 1;
+                } else {
+                    playSound('pomo');
+                    showToast('â° Break over! Back to work.');
+                }
+                updateRing(0);
+            }
+        }, 1000);
+        document.getElementById('start-btn').textContent = 'PAUSE';
+    }
+    pomRunning = !pomRunning;
+}
+
+function resetTimer() {
+    clearInterval(pomInterval); pomRunning = false;
+    pomTimeLeft = pomModeMinutes()[currentMode] * 60;
+    pomSessionTotal = pomTimeLeft;
+    setPomTimeFields(pomTimeLeft);
+    document.getElementById('start-btn').textContent = 'START';
+    updatePomDisplay(); updateRing(1);
+}
+
+function updateStreak() {
+    const today     = new Date().toDateString();
+    const yesterday = new Date(Date.now() - 86400000).toDateString();
+    if (lastDate === today) { /* same day */ }
+    else if (lastDate === yesterday) streak++;
+    else streak = 1;
+    lastDate = today;
+}
+
+function saveStats() {
+    localStorage.setItem('pf_sessions',  pomSessions);
+    localStorage.setItem('pf_focusMins', focusMins);
+    localStorage.setItem('pf_tasksDone', tasksDone);
+    localStorage.setItem('pf_taskMins',  taskMinutes);
+    localStorage.setItem('pf_streak',    streak);
+    localStorage.setItem('pf_lastDate',  lastDate);
+    localStorage.setItem('pf_week',      JSON.stringify(weekData));
+}
+
+function confirmReset() {
+    if (confirm('Reset all stats? This cannot be undone.')) {
+        pomSessions = focusMins = tasksDone = taskMinutes = streak = 0;
+        weekData = [0,0,0,0,0,0,0];
+        saveStats(); renderStats(); showToast('Stats cleared.');
+    }
+}
+
+// â”€â”€ Stats â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+function renderStats() {
+    document.getElementById('stat-sessions').textContent = pomSessions;
+    document.getElementById('stat-focus').textContent    = focusMins;
+    document.getElementById('stat-tasks').textContent    = tasksDone;
+    document.getElementById('stat-tasktime').textContent = taskMinutes;
+    document.getElementById('stat-streak').textContent   = streak;
+
+    const chart = document.getElementById('week-chart');
+    const days  = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+    const max   = Math.max(...weekData, 1);
+    const today = new Date().getDay();
+    chart.innerHTML = days.map((d, i) => {
+        const h = Math.round((weekData[i] / max) * 60) || 4;
+        const isT = i === today;
+        return `<div class="flex-1 flex flex-col items-center gap-1">
+            <div style="height:${h}px" class="w-full rounded-md ${isT ? 'bg-emerald-400' : 'bg-emerald-900'} transition-all"></div>
+            <span class="text-xs ${isT ? 'text-emerald-400 font-bold' : 'text-zinc-500'}">${d}</span>
+        </div>`;
+    }).join('');
+}
+
+// â”€â”€ Theme â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+function toggleTheme() {
+    isDark = !isDark;
+    document.getElementById('body').classList.toggle('light', !isDark);
+    document.getElementById('theme-toggle').innerHTML = isDark
+        ? '<i class="fas fa-moon text-lg"></i>'
+        : '<i class="fas fa-sun text-lg"></i>';
+    localStorage.setItem('pf_dark', isDark);
+}
+
+// â”€â”€ Calculator â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+function calcRender() {
+    document.getElementById('calc-input').textContent   = calcCurrent;
+    document.getElementById('calc-history').textContent = calcHistoryStr || '\u00a0';
+}
+function calcInput(val) {
+    if (calcJustEvaled) { calcCurrent = ''; calcJustEvaled = false; }
+    if (val === '.' && calcCurrent.includes('.')) return;
+    if (calcCurrent === '0' && val !== '.') calcCurrent = val;
+    else calcCurrent += val;
+    if (calcCurrent.length > 14) calcCurrent = calcCurrent.slice(0, 14);
+    calcRender();
+}
+function calcOp(op) {
+    if (calcPrev && !calcJustEvaled) calcEval();
+    calcPrev = calcCurrent; calcOperator = op;
+    calcCurrent = '0'; calcJustEvaled = false;
+    const sym = {'/':'Ã·','*':'Ã—','-':'âˆ’','+':'+'}[op] || op;
+    calcHistoryStr = `${calcPrev} ${sym}`;
+    calcRender();
+}
+function calcEval() {
+    if (!calcPrev || !calcOperator) return;
+    const a = parseFloat(calcPrev), b = parseFloat(calcCurrent);
+    if (calcOperator === '/' && b === 0) { calcCurrent = 'Error'; calcPrev = ''; calcOperator = ''; calcHistoryStr = ''; calcRender(); return; }
+    let result;
+    switch (calcOperator) {
+        case '+': result = a + b; break; case '-': result = a - b; break;
+        case '*': result = a * b; break; case '/': result = a / b; break;
+    }
+    const sym = {'/':'Ã·','*':'Ã—','-':'âˆ’','+':'+'}[calcOperator] || calcOperator;
+    calcHistoryStr = `${calcPrev} ${sym} ${calcCurrent} =`;
+    calcCurrent = parseFloat(result.toPrecision(12)).toString();
+    if (calcCurrent.length > 14) calcCurrent = parseFloat(result.toExponential(6)).toString();
+    calcPrev = ''; calcOperator = ''; calcJustEvaled = true;
+    calcRender();
+}
+function calcEquals()     { calcEval(); }
+function calcClear()      { calcCurrent='0'; calcPrev=''; calcOperator=''; calcJustEvaled=false; calcHistoryStr=''; calcRender(); }
+function calcToggleSign() { calcCurrent = (parseFloat(calcCurrent)*-1).toString(); calcRender(); }
+function calcPercent()    { calcCurrent = (parseFloat(calcCurrent)/100).toString(); calcRender(); }
+function calcBackspace()  { calcCurrent = calcCurrent.length<=1||calcCurrent==='Error' ? '0' : calcCurrent.slice(0,-1); calcRender(); }
+
+// â”€â”€ Keyboard â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+document.addEventListener('keydown', e => {
+    const tag = document.activeElement.tagName.toLowerCase();
+    if ((tag === 'input' || tag === 'select') && currentTab !== 3 && currentTab !== 4) return;
+
+    if (currentTab === 1) {
+        if (e.key === ' ') { e.preventDefault(); toggleTimer(); }
+        if (e.key === 'r' || e.key === 'R') resetTimer();
+        return;
+    }
+    if (currentTab === 3) {
+        if (e.key >= '0' && e.key <= '9')             { calcInput(e.key); return; }
+        if (e.key === '.')                              { calcInput('.'); return; }
+        if (e.key === '+')                              { calcOp('+'); return; }
+        if (e.key === '-')                              { calcOp('-'); return; }
+        if (e.key === '*')                              { calcOp('*'); return; }
+        if (e.key === '/') { e.preventDefault();         calcOp('/'); return; }
+        if (e.key === 'Enter' || e.key === '=')         { calcEquals(); return; }
+        if (e.key === 'Backspace')                      { calcBackspace(); return; }
+        if (e.key === 'Escape' || e.key === 'Delete')  { calcClear(); return; }
+        if (e.key === '%')                              { calcPercent(); return; }
+    }
+});
+
+// â”€â”€ Toast â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.style.opacity = '1';
+    setTimeout(() => t.style.opacity = '0', 3200);
+}
+
+// â”€â”€ Calendar Functions (Luxury Notes + Reminders) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+function renderCalendar() {
+    const grid = document.getElementById('cal-grid');
+    const titleEl = document.getElementById('cal-month-title');
+    const todayInfo = document.getElementById('cal-today-info');
+
+    const firstDay = new Date(calYear, calMonth, 1).getDay();
+    const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+    const prevMonthDays = new Date(calYear, calMonth, 0).getDate();
+
+    const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    titleEl.textContent = `${monthNames[calMonth]} ${calYear}`;
+
+    const todayKey = getDateKey(new Date());
+    todayInfo.textContent = `Today is ${new Date().toLocaleDateString(undefined, {month:'short', day:'numeric'})}`;
+
+    grid.innerHTML = '';
+
+    // Previous month trailing days
+    for (let i = firstDay - 1; i >= 0; i--) {
+        const dayNum = prevMonthDays - i;
+        const dayEl = createCalDay(calYear, calMonth - 1, dayNum, true);
+        grid.appendChild(dayEl);
+    }
+
+    // Current month days
+    for (let day = 1; day <= daysInMonth; day++) {
+        const dayEl = createCalDay(calYear, calMonth, day, false);
+        const key = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+        const events = calendarData[key] || [];
+
+        // Event indicators (luxury dots)
+        if (events.length > 0) {
+            const dotsWrap = document.createElement('div');
+            dotsWrap.className = 'cal-day-events';
+            const noteCount = events.filter(e => e.type === 'note').length;
+            const remCount = events.filter(e => e.type === 'reminder').length;
+
+            if (noteCount > 0) {
+                const d = document.createElement('div');
+                d.className = 'cal-dot note';
+                dotsWrap.appendChild(d);
+            }
+            if (remCount > 0) {
+                const d = document.createElement('div');
+                d.className = 'cal-dot reminder';
+                dotsWrap.appendChild(d);
+            }
+            if (events.length > 2) {
+                const more = document.createElement('span');
+                more.className = 'text-[9px] text-zinc-400 ml-0.5';
+                more.textContent = `+${events.length - 2}`;
+                dotsWrap.appendChild(more);
+            }
+            dayEl.appendChild(dotsWrap);
+        }
+
+        // Click handler
+        dayEl.onclick = () => selectCalendarDay(key);
+
+        // Today styling
+        if (key === todayKey) dayEl.classList.add('today');
+
+        // Selected
+        if (selectedCalDate === key) dayEl.classList.add('selected');
+
+        grid.appendChild(dayEl);
+    }
+
+    // Next month leading days (to fill the grid nicely)
+    const totalCells = firstDay + daysInMonth;
+    const remaining = 42 - totalCells; // 6 rows
+    for (let i = 1; i <= remaining; i++) {
+        const dayEl = createCalDay(calYear, calMonth + 1, i, true);
+        grid.appendChild(dayEl);
+    }
+
+    // Auto-select today on first render of calendar if nothing selected
+    if (!selectedCalDate) {
+        const tKey = getDateKey(new Date());
+        selectCalendarDay(tKey, false); // don't re-render full calendar
+    } else {
+        renderDayEvents(selectedCalDate);
+    }
+}
+
+function createCalDay(y, m, d, isOther) {
+    const div = document.createElement('div');
+    div.className = `cal-day ${isOther ? 'other-month' : ''}`;
+
+    const num = document.createElement('div');
+    num.className = 'cal-day-num';
+    num.textContent = d;
+    div.appendChild(num);
+
+    return div;
+}
+
+function prevMonth() {
+    calMonth--;
+    if (calMonth < 0) {
+        calMonth = 11;
+        calYear--;
+    }
+    renderCalendar();
+}
+
+function nextMonth() {
+    calMonth++;
+    if (calMonth > 11) {
+        calMonth = 0;
+        calYear++;
+    }
+    renderCalendar();
+}
+
+function goToToday() {
+    const now = new Date();
+    calYear = now.getFullYear();
+    calMonth = now.getMonth();
+    const todayKey = getDateKey(now);
+    renderCalendar();
+    selectCalendarDay(todayKey);
+}
+
+function selectCalendarDay(dateKey, doRender = true) {
+    selectedCalDate = dateKey;
+
+    // Update selected date label beautifully
+    const dateObj = new Date(dateKey + 'T00:00:00');
+    const label = document.getElementById('cal-selected-date');
+    label.textContent = dateObj.toLocaleDateString(undefined, {
+        weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
+    });
+
+    // Re-render grid to show selection (if requested)
+    if (doRender) renderCalendar();
+    else {
+        // just refresh selection classes without full rebuild
+        document.querySelectorAll('.cal-day').forEach(el => el.classList.remove('selected'));
+        // find the matching day cell is tricky, so just re-render for simplicity
+        renderCalendar();
+    }
+
+    renderDayEvents(dateKey);
+}
+
+function setCalAddType(type) {
+    calAddType = type;
+
+    const noteBtn = document.getElementById('cal-type-note');
+    const remBtn = document.getElementById('cal-type-reminder');
+    const timeInput = document.getElementById('cal-event-time');
+
+    if (type === 'note') {
+        noteBtn.classList.add('active', 'bg-emerald-500', 'text-white');
+        noteBtn.classList.remove('bg-[#27272a]', 'text-zinc-400');
+        remBtn.classList.remove('active', 'bg-emerald-500', 'text-white');
+        remBtn.classList.add('bg-[#27272a]', 'text-zinc-400');
+        timeInput.classList.add('hidden');
+        timeInput.value = '';
+    } else {
+        remBtn.classList.add('active', 'bg-emerald-500', 'text-white');
+        remBtn.classList.remove('bg-[#27272a]', 'text-zinc-400');
+        noteBtn.classList.remove('active', 'bg-emerald-500', 'text-white');
+        noteBtn.classList.add('bg-[#27272a]', 'text-zinc-400');
+        timeInput.classList.remove('hidden');
+    }
+}
+
+function addCalendarEvent() {
+    if (!selectedCalDate) {
+        showToast('Please select a day on the calendar first');
+        return;
+    }
+
+    const textInput = document.getElementById('cal-event-text');
+    const timeInput = document.getElementById('cal-event-time');
+    const text = textInput.value.trim();
+    if (!text) {
+        textInput.classList.add('shake');
+        setTimeout(() => textInput.classList.remove('shake'), 350);
+        return;
+    }
+
+    if (!calendarData[selectedCalDate]) calendarData[selectedCalDate] = [];
+
+    const newEvent = {
+        id: 'cal_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+        type: calAddType,
+        text: text,
+        created: Date.now()
+    };
+
+    if (calAddType === 'reminder') {
+        newEvent.time = timeInput.value || null;
+        newEvent.done = false;
+    }
+
+    calendarData[selectedCalDate].unshift(newEvent); // newest on top
+    saveCalendar();
+
+    // Clear inputs
+    textInput.value = '';
+    if (timeInput) timeInput.value = '';
+
+    renderDayEvents(selectedCalDate);
+    renderCalendar(); // refresh dots on grid
+    showToast(calAddType === 'note' ? 'Note added' : 'Reminder added');
+}
+
+function renderDayEvents(dateKey) {
+    const list = document.getElementById('cal-events-list');
+    const empty = document.getElementById('cal-events-empty');
+    list.innerHTML = '';
+
+    const events = (calendarData[dateKey] || []).slice(); // copy
+
+    if (!events.length) {
+        empty.classList.remove('hidden');
+        return;
+    }
+    empty.classList.add('hidden');
+
+    events.forEach((ev, idx) => {
+        const row = document.createElement('div');
+        row.className = `cal-event flex items-start gap-3 ${ev.type} ${ev.done ? 'done' : ''}`;
+
+        const icon = document.createElement('div');
+        icon.className = 'mt-0.5 flex-shrink-0';
+        icon.innerHTML = ev.type === 'note' 
+            ? '<i class="fas fa-sticky-note text-emerald-400 text-base"></i>' 
+            : '<i class="fas fa-bell text-amber-400 text-base"></i>';
+
+        const content = document.createElement('div');
+        content.className = 'flex-1 min-w-0';
+
+        const mainText = document.createElement('div');
+        mainText.className = `event-text ${ev.done ? 'line-through text-zinc-400' : ''}`;
+        mainText.textContent = ev.text;
+
+        content.appendChild(mainText);
+
+        if (ev.type === 'reminder' && ev.time) {
+            const timeBadge = document.createElement('span');
+            timeBadge.className = `inline-block mt-1 text-[10px] px-1.5 py-px rounded font-mono ${ev.done ? 'text-amber-300/70' : 'text-amber-400 bg-amber-500/10'}`;
+            timeBadge.textContent = ev.time;
+            content.appendChild(timeBadge);
+        }
+
+        const actions = document.createElement('div');
+        actions.className = 'flex items-center gap-2 flex-shrink-0 mt-0.5';
+
+        if (ev.type === 'reminder') {
+            // Checkbox for done
+            const chk = document.createElement('input');
+            chk.type = 'checkbox';
+            chk.checked = !!ev.done;
+            chk.className = 'w-4 h-4 accent-amber-500 cursor-pointer';
+            chk.onchange = () => {
+                toggleReminderDone(dateKey, ev.id);
+            };
+            actions.appendChild(chk);
+        }
+
+        // Delete button (luxury subtle)
+        const del = document.createElement('button');
+        del.className = 'text-zinc-500 hover:text-red-400 transition-colors p-1';
+        del.innerHTML = '<i class="fas fa-trash-alt text-xs"></i>';
+        del.onclick = (e) => {
+            e.stopImmediatePropagation();
+            deleteCalendarEvent(dateKey, ev.id);
+        };
+        actions.appendChild(del);
+
+        row.appendChild(icon);
+        row.appendChild(content);
+        row.appendChild(actions);
+
+        list.appendChild(row);
+    });
+}
+
+function toggleReminderDone(dateKey, eventId) {
+    if (!calendarData[dateKey]) return;
+    const ev = calendarData[dateKey].find(e => e.id === eventId);
+    if (ev && ev.type === 'reminder') {
+        ev.done = !ev.done;
+        saveCalendar();
+        renderDayEvents(dateKey);
+        // optional: re-render calendar if we want dots to change (but keep simple)
+    }
+}
+
+function deleteCalendarEvent(dateKey, eventId) {
+    if (!calendarData[dateKey]) return;
+    calendarData[dateKey] = calendarData[dateKey].filter(e => e.id !== eventId);
+    if (calendarData[dateKey].length === 0) {
+        delete calendarData[dateKey];
+    }
+    saveCalendar();
+    renderDayEvents(dateKey);
+    renderCalendar();
+}
+
+// â”€â”€ Sounds (Web Audio API - fully self contained, no files) â”€â”€â”€â”€â”€â”€â”€â”€
+let audioCtx;
+function getAudioContext() {
+    if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    return audioCtx;
+}
+
+function playSound(type = 'reminder') {
+    try {
+        const ctx = getAudioContext();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const filter = ctx.createBiquadFilter();
+
+        osc.type = 'sine';
+        gain.gain.value = 0.3;
+
+        if (type === 'reminder') {
+            // Pleasant low chime for reminders
+            osc.frequency.value = 520;
+            filter.type = 'lowpass';
+            filter.frequency.value = 1200;
+            gain.gain.value = 0.35;
+
+            // two quick tones
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+
+            setTimeout(() => {
+                osc.frequency.value = 680;
+            }, 180);
+
+            setTimeout(() => {
+                gain.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + 1.2);
+                osc.stop(ctx.currentTime + 1.4);
+            }, 380);
+        } 
+        else if (type === 'pomo') {
+            // Success fanfare for pomodoro
+            osc.type = 'triangle';
+            osc.frequency.value = 880;
+            gain.gain.value = 0.25;
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+
+            setTimeout(() => { osc.frequency.value = 1100; }, 120);
+            setTimeout(() => { osc.frequency.value = 1320; }, 260);
+
+            setTimeout(() => {
+                gain.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + 0.9);
+                osc.stop(ctx.currentTime + 1.1);
+            }, 420);
+        } 
+        else if (type === 'task') {
+            // Sharp clean beep for task timer
+            osc.frequency.value = 760;
+            gain.gain.value = 0.4;
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            setTimeout(() => {
+                gain.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + 0.7);
+                osc.stop(ctx.currentTime + 0.85);
+            }, 280);
+        } 
+        else {
+            // generic soft success
+            osc.frequency.value = 650;
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            setTimeout(() => {
+                gain.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + 0.6);
+                osc.stop(ctx.currentTime + 0.7);
+            }, 200);
+        }
+    } catch (e) {
+        console.log('Sound disabled:', e);
+    }
+}
+
+// â”€â”€ Real Reminder System (popup + sound) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+let notifiedReminders = new Set();
+
+function checkDueReminders() {
+    const todayKey = getDateKey(new Date());
+    const events = calendarData[todayKey] || [];
+    const now = new Date();
+    const currentTimeStr = now.toTimeString().slice(0, 5); // HH:MM
+
+    events.forEach(ev => {
+        if (ev.type === 'reminder' && 
+            !ev.done && 
+            ev.time && 
+            ev.time <= currentTimeStr &&
+            !notifiedReminders.has(ev.id)) {
+            
+            // Fire the luxury popup + sound
+            notifiedReminders.add(ev.id);
+            showReminderPopup(ev, todayKey);
+            playSound('reminder');
+        }
+    });
+}
+
+let currentReminder = null; // {ev, dateKey}
+
+function showReminderPopup(ev, dateKey) {
+    currentReminder = { ev, dateKey };
+
+    document.getElementById('reminder-text').textContent = ev.text;
+    document.getElementById('reminder-time').textContent = ev.time || '';
+
+    const modal = document.getElementById('reminder-modal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function markReminderDoneFromModal() {
+    if (!currentReminder) return;
+    const { ev, dateKey } = currentReminder;
+
+    ev.done = true;
+    saveCalendar();
+
+    const modal = document.getElementById('reminder-modal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+
+    renderDayEvents(dateKey);
+    renderCalendar();
+    showToast('Reminder completed âœ“');
+    currentReminder = null;
+}
+
+function snoozeReminder() {
+    if (!currentReminder) return;
+    const { ev, dateKey } = currentReminder;
+
+    // Simple snooze: add 10 minutes to the time
+    let [h, m] = ev.time.split(':').map(Number);
+    m += 10;
+    if (m >= 60) { m -= 60; h = (h + 1) % 24; }
+    ev.time = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+
+    saveCalendar();
+    notifiedReminders.delete(ev.id); // allow it to fire again later
+
+    const modal = document.getElementById('reminder-modal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+
+    renderDayEvents(dateKey);
+    renderCalendar();
+    showToast('Snoozed 10 minutes');
+    currentReminder = null;
+}
+
+function dismissReminderModal() {
+    const modal = document.getElementById('reminder-modal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    currentReminder = null;
+}
+
+// â”€â”€ Hook sounds into existing timers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// We will enhance the existing Pomodoro and task timer code in place below
+
+// â”€â”€ Init â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+window.onload = () => {
+    if (!isDark) document.getElementById('body').classList.add('light');
+    document.getElementById('theme-toggle').innerHTML = isDark
+        ? '<i class="fas fa-moon text-lg"></i>' : '<i class="fas fa-sun text-lg"></i>';
+
+    renderTasks();
+    pomTimeLeft = 25 * 60;
+    pomSessionTotal = pomTimeLeft;
+    setPomTimeFields(pomTimeLeft);
+    updatePomDisplay(); updateRing(1);
+    document.getElementById('session-count').textContent = pomSessions + 1;
+    renderStats();
+    calcRender();
+
+    // Initialize calendar defaults
+    const now = new Date();
+    calYear = now.getFullYear();
+    calMonth = now.getMonth();
+    selectedCalDate = getDateKey(now);
+    setCalAddType('note');
+
+    // Start reminder checker (every 25 seconds)
+    setInterval(checkDueReminders, 25000);
+    // Check immediately on load
+    setTimeout(checkDueReminders, 1200);
+
+    switchTab(0);
+};
+</script>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js')
+      .then(reg => console.log('PomoFlow SW registered'))
+      .catch(err => console.log('SW registration failed', err));
+  }
+</script>
+</body>
+</html>
+
